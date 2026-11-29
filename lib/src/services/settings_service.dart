@@ -25,6 +25,9 @@ class SettingsService {
   static const String _keyWindowsMusicTagExecutablePath =
       'windows_music_tag_executable_path';
   static const String _keyCopyUnencryptedAudio = 'copy_unencrypted_audio';
+  static const String _keyAutoCheckUpdates = 'auto_check_updates';
+  static const String _keyLastUpdateCheck = 'last_update_check';
+  static const String _keySkippedUpdateVersion = 'skipped_update_version';
 
   /// 最大允许线程数
   static const int maxThreadCount = 32;
@@ -145,6 +148,45 @@ class SettingsService {
   Future<void> setCopyUnencryptedAudio(bool enabled) async {
     await _prefs?.setBool(_keyCopyUnencryptedAudio, enabled);
     debugPrint('[设置服务] 同时复制非加密音频已${enabled ? '启用' : '关闭'}');
+  }
+
+  /// 是否在启动时自动检查更新
+  bool get autoCheckUpdates {
+    return _prefs?.getBool(_keyAutoCheckUpdates) ?? true;
+  }
+
+  /// 设置是否在启动时自动检查更新
+  Future<void> setAutoCheckUpdates(bool enabled) async {
+    await _prefs?.setBool(_keyAutoCheckUpdates, enabled);
+    debugPrint('[设置服务] 自动检查更新已${enabled ? '启用' : '关闭'}');
+  }
+
+  /// 上次检查更新的时间
+  DateTime? get lastUpdateCheck {
+    final millis = _prefs?.getInt(_keyLastUpdateCheck);
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  /// 记录上次检查更新的时间
+  Future<void> setLastUpdateCheck(DateTime time) async {
+    await _prefs?.setInt(_keyLastUpdateCheck, time.millisecondsSinceEpoch);
+  }
+
+  /// 用户选择“稍后提醒”的版本
+  String? get skippedUpdateVersion {
+    return _prefs?.getString(_keySkippedUpdateVersion);
+  }
+
+  /// 记录用户选择“稍后提醒”的版本
+  Future<void> setSkippedUpdateVersion(String version) async {
+    await _prefs?.setString(_keySkippedUpdateVersion, version);
+    debugPrint('[设置服务] 已跳过更新提醒: $version');
+  }
+
+  /// 清除跳过的更新版本
+  Future<void> clearSkippedUpdateVersion() async {
+    await _prefs?.remove(_keySkippedUpdateVersion);
+    debugPrint('[设置服务] 已清除跳过的更新版本');
   }
 
   /// 获取格式化的缓冲区大小显示文本

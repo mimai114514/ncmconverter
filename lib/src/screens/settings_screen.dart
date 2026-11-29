@@ -6,6 +6,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/settings_service.dart';
+import '../services/update_service.dart';
+import '../../widgets/update_dialog.dart';
 
 const String _appVersion = String.fromEnvironment(
   'FLUTTER_BUILD_NAME',
@@ -26,7 +28,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late int _flushInterval;
   late bool _copyUnencryptedAudio;
   late bool _windowsMusicTagEnabled;
+  late bool _autoCheckUpdates;
   String? _windowsMusicTagExecutablePath;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -36,6 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _flushInterval = SettingsService.instance.flushInterval;
     _copyUnencryptedAudio = SettingsService.instance.copyUnencryptedAudio;
     _windowsMusicTagEnabled = SettingsService.instance.windowsMusicTagEnabled;
+    _autoCheckUpdates = SettingsService.instance.autoCheckUpdates;
     _windowsMusicTagExecutablePath =
         SettingsService.instance.windowsMusicTagExecutablePath;
   }
@@ -249,6 +254,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
           ],
 
+          // 更新部分
+          const _SectionHeader(title: '更新'),
+          SwitchListTile(
+            secondary: const Icon(Icons.system_update_alt),
+            title: const Text('自动检查更新'),
+            subtitle: const Text('启动时检查 GitHub Release（每天最多一次）'),
+            value: _autoCheckUpdates,
+            onChanged: _updateAutoCheckUpdates,
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: const Text('检查更新'),
+            subtitle: const Text('从 GitHub 获取最新版本'),
+            trailing: _checkingUpdate
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: _checkingUpdate ? null : _checkForUpdates,
+          ),
+          const SizedBox(height: 16),
+
           // 关于部分
           const _SectionHeader(title: '关于'),
           ListTile(
@@ -285,6 +314,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _flushInterval = clampedInterval;
     });
     SettingsService.instance.setFlushInterval(clampedInterval);
+  }
+
+  void _updateAutoCheckUpdates(bool enabled) {
+    setState(() {
+      _autoCheckUpdates = enabled;
+    });
+    SettingsService.instance.setAutoCheckUpdates(enabled);
+  }
+
+  Future<void> _checkForUpdates() async {
+    setState(() {
+      _checkingUpdate = true;
+    });
+
+    final result = await UpdateService.instance.check(force: true);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _checkingUpdate = false;
+    });
+
+    if (result.hasError) {
+      _showSnackBar('检查更新失败，请稍后重试');
+      return;
+    }
+
+    if (!result.hasUpdate) {
+      _showSnackBar('当前已是最新版本 v${result.currentVersion}');
+      return;
+    }
+
+    await showUpdateDialog(context, result);
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _updateCopyUnencryptedAudio(bool enabled) {

@@ -11,7 +11,9 @@ import '../services/ncm_decoder.dart';
 import '../models/ncm_file.dart';
 import '../services/settings_service.dart';
 import '../services/telemetry_service.dart';
+import '../services/update_service.dart';
 import '../../widgets/progress_card.dart';
+import '../../widgets/update_dialog.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,6 +31,43 @@ class _HomeScreenState extends State<HomeScreen> {
   int _completed = 0;
   int _failed = 0;
   String? _currentFile;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoCheckForUpdates();
+    });
+  }
+
+  Future<void> _autoCheckForUpdates() async {
+    if (!SettingsService.instance.autoCheckUpdates) {
+      return;
+    }
+
+    final result = await UpdateService.instance.check();
+    if (!mounted || !result.hasUpdate) {
+      return;
+    }
+
+    final release = result.release!;
+    if (UpdateService.instance.isSkipped(release.version)) {
+      return;
+    }
+
+    // 正在转换或已进入其他页面时不要打断用户，留待下次启动或手动检查
+    if (_isProcessing || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    await showUpdateDialog(
+      context,
+      result,
+      onDismiss: () {
+        SettingsService.instance.setSkippedUpdateVersion(release.version);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
