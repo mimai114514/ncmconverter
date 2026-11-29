@@ -31,6 +31,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Sync version from tag
+        shell: bash
+        run: |
+          sed -i -E "s/^([[:space:]]*)version: .*/\1version: ${{ needs.version.outputs.version }}+${{ github.run_number }}/" pubspec.yaml
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -63,6 +68,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Sync version from tag
+        shell: bash
+        run: |
+          sed -i -E "s/^([[:space:]]*)version: .*/\1version: ${{ needs.version.outputs.version }}+${{ github.run_number }}/" pubspec.yaml
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -107,6 +117,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Sync version from tag
+        shell: bash
+        run: |
+          sed -i -E "s/^([[:space:]]*)version: .*/\1version: ${{ needs.version.outputs.version }}+${{ github.run_number }}/" pubspec.yaml
 
       - name: Set up Java
         uses: actions/setup-java@v4
