@@ -40,7 +40,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.1'
+          flutter-version: '3.47.1'
           cache: true
 
       - name: Install dependencies
@@ -79,7 +79,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.1'
+          flutter-version: '3.47.1'
           cache: true
 
       - name: Install Linux build dependencies
@@ -135,7 +135,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.1'
+          flutter-version: '3.47.1'
           cache: true
 
       - name: Configure Android signing
