@@ -39,7 +39,7 @@
     pointycastle: ^3.9.1
     
     # 文件选择器
-    file_picker: ^8.0.0
+    file_picker: ^11.0.1
     
     # 权限处理
     permission_handler: ^11.3.0

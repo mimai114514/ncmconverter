@@ -370,7 +370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _selectWindowsMusicTagExecutable() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       dialogTitle: '选择音乐标签程序',
       type: FileType.custom,
       allowedExtensions: const ['exe'],

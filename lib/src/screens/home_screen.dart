@@ -320,7 +320,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SettingsService.instance.lastInputDirectory,
           )
         : null;
-    final result = await FilePicker.platform.getDirectoryPath(
+    final result = await FilePicker.getDirectoryPath(
       dialogTitle: _inputDirectoryHint,
       initialDirectory: initialDirectory,
     );
@@ -433,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SettingsService.instance.lastOutputDirectory,
           )
         : null;
-    final result = await FilePicker.platform.getDirectoryPath(
+    final result = await FilePicker.getDirectoryPath(
       dialogTitle: '选择输出目录',
       initialDirectory: initialDirectory,
     );
