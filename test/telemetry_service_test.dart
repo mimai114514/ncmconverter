@@ -57,7 +57,11 @@ void main() {
     expect(run['durationMs'], 42);
     expect(run['ok'], 1);
     expect(run['count'], 1);
+    expect(run['converted'], 1);
     expect(run['failed'], 0);
+    expect(run['bytes'], 0);
+    expect(run['copied'], 0);
+    expect(run['concurrency'], 0);
     expect(run['version'], '1.2.3');
     expect(run['channel'], 'github');
   });
@@ -70,7 +74,11 @@ void main() {
       ok: false,
       errorCode: 'partial_failure',
       count: 12,
+      converted: 9,
       failed: 3,
+      bytes: 2048,
+      copied: 2,
+      concurrency: 4,
     );
     await TelemetryService.instance.flush();
 
@@ -78,9 +86,35 @@ void main() {
         .cast<Map<String, dynamic>>();
     final run = events.firstWhere((event) => event['event'] == 'convert.run');
     expect(run['count'], 12);
+    expect(run['converted'], 9);
     expect(run['failed'], 3);
+    expect(run['bytes'], 2048);
+    expect(run['copied'], 2);
+    expect(run['concurrency'], 4);
     expect(run['ok'], 0);
     expect(run['errorCode'], 'partial_failure');
+  });
+
+  test('clamps conversion counters', () async {
+    final payloads = await initWithSender();
+    TelemetryService.instance.track(
+      'convert.run',
+      count: 4,
+      converted: 99,
+      failed: 1,
+      bytes: -5,
+      copied: 99,
+      concurrency: 9999,
+    );
+    await TelemetryService.instance.flush();
+
+    final events = (payloads.last['events'] as List)
+        .cast<Map<String, dynamic>>();
+    final run = events.firstWhere((event) => event['event'] == 'convert.run');
+    expect(run['converted'], 4);
+    expect(run['copied'], 4);
+    expect(run['bytes'], 0);
+    expect(run['concurrency'], 1024);
   });
 
   test('sends at most one heartbeat per day', () async {

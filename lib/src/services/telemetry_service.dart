@@ -87,7 +87,11 @@ class TelemetryService {
     bool ok = true,
     String errorCode = '',
     int? count,
+    int? converted,
     int? failed,
+    int? bytes,
+    int? copied,
+    int? concurrency,
   }) {
     if (!enabled) return;
 
@@ -96,6 +100,10 @@ class TelemetryService {
 
     final total = (count ?? 1).clamp(0, 1000000).toInt();
     final failures = (failed ?? (ok ? 0 : 1)).clamp(0, total).toInt();
+    final successes = (converted ?? (total - failures)).clamp(0, total).toInt();
+    final copies = (copied ?? 0).clamp(0, successes).toInt();
+    final byteCount = (bytes ?? 0).clamp(0, 1000000000000000).toInt();
+    final workers = (concurrency ?? 0).clamp(0, 1024).toInt();
 
     _queue.add({
       'installId': _installId,
@@ -106,7 +114,11 @@ class TelemetryService {
       'channel': _channel,
       'durationMs': (durationMs ?? 0).clamp(0, 86400000).toInt(),
       'count': total,
+      'converted': successes,
       'failed': failures,
+      'bytes': byteCount,
+      'copied': copies,
+      'concurrency': workers,
       'ok': ok ? 1 : 0,
       'errorCode': errorCode.length > 64
           ? errorCode.substring(0, 64)

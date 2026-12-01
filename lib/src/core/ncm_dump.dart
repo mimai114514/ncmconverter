@@ -109,6 +109,9 @@ class NcmDump {
 
       // 解密音频数据
       final audioData = reader.readRemaining();
+      if (audioData.isEmpty) {
+        return (false, '', '音频数据为空');
+      }
       for (var i = 0; i < audioData.length; i++) {
         final j = (i + 1) & 0xff;
         audioData[i] ^=
@@ -236,6 +239,11 @@ class NcmDump {
       final audioStartPos = await raf.position();
       final fileLength = await file.length();
       final audioLength = fileLength - audioStartPos;
+      if (audioLength <= 0) {
+        await raf.close();
+        raf = null;
+        return (false, '', '音频数据为空');
+      }
 
       // 创建输出文件
       final outputFile = File(outputPath);

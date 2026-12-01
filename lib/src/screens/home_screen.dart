@@ -476,7 +476,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _startDecoding() async {
-    if (_inputDir == null || _outputDir == null) return;
+    if (_inputDir == null || _outputDir == null || _files.isEmpty) return;
 
     setState(() {
       _isProcessing = true;
@@ -489,6 +489,22 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
 
+    final sizes = await Future.wait(
+      _files.map((file) async {
+        try {
+          return await File(file.path).length();
+        } catch (_) {
+          return 0;
+        }
+      }),
+    );
+    final totalBytes = sizes.fold<int>(0, (sum, size) => sum + size);
+    final configuredThreads = SettingsService.instance.threadCount;
+    final maxThreads = _files.length < 32 ? _files.length : 32;
+    final effectiveConcurrency = configuredThreads
+        .clamp(1, maxThreads)
+        .toInt();
+
     // 开始计时
     final stopwatch = Stopwatch()..start();
 
@@ -497,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await for (final progress in decoder.processFiles(
       inputFiles: _files.map((file) => file.path).toList(),
       outputDir: _outputDir!,
-      concurrency: SettingsService.instance.threadCount,
+      concurrency: effectiveConcurrency,
       onFileComplete: (result) {
         // 更新文件状态
         final index = _files.indexWhere((f) => f.path == result.inputPath);
@@ -537,14 +553,25 @@ class _HomeScreenState extends State<HomeScreen> {
     // 停止计时并显示完成对话框
     stopwatch.stop();
     final elapsedSeconds = stopwatch.elapsed.inSeconds;
+    final completed = _completed;
+    final failed = _failed;
     if (_files.isNotEmpty) {
+      final copied = _files.where((file) {
+        if (file.status != NcmFileStatus.success) return false;
+        final lower = file.path.toLowerCase();
+        return lower.endsWith('.mp3') || lower.endsWith('.flac');
+      }).length;
       TelemetryService.instance.track(
         'convert.run',
         durationMs: stopwatch.elapsedMilliseconds,
-        ok: _failed == 0,
-        errorCode: _failed > 0 ? 'partial_failure' : '',
+        ok: failed == 0,
+        errorCode: failed > 0 ? 'partial_failure' : '',
         count: _files.length,
-        failed: _failed,
+        converted: completed,
+        failed: failed,
+        bytes: totalBytes,
+        copied: copied,
+        concurrency: effectiveConcurrency,
       );
       unawaited(TelemetryService.instance.flush());
     }
