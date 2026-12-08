@@ -6,6 +6,15 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/ncm_performance_defaults.dart';
 
+/// 网络通道
+enum NetworkChannel {
+  /// 通过自建镜像站访问
+  mirror,
+
+  /// 直接访问 GitHub
+  direct,
+}
+
 /// 设置服务单例
 class SettingsService {
   static final SettingsService _instance = SettingsService._();
@@ -28,6 +37,7 @@ class SettingsService {
   static const String _keyAutoCheckUpdates = 'auto_check_updates';
   static const String _keyLastUpdateCheck = 'last_update_check';
   static const String _keySkippedUpdateVersion = 'skipped_update_version';
+  static const String _keyNetworkChannel = 'network_channel';
 
   /// 最大允许线程数
   static const int maxThreadCount = 32;
@@ -188,6 +198,25 @@ class SettingsService {
     await _prefs?.remove(_keySkippedUpdateVersion);
     debugPrint('[设置服务] 已清除跳过的更新版本');
   }
+
+  /// 网络通道：默认镜像，已手动选择直连的用户保持直连
+  NetworkChannel get networkChannel {
+    final value = _prefs?.getString(_keyNetworkChannel);
+    return value == NetworkChannel.direct.name
+        ? NetworkChannel.direct
+        : NetworkChannel.mirror;
+  }
+
+  /// 设置网络通道
+  Future<void> setNetworkChannel(NetworkChannel channel) async {
+    await _prefs?.setString(_keyNetworkChannel, channel.name);
+    debugPrint(
+      '[设置服务] 网络通道已切换为${channel == NetworkChannel.mirror ? '镜像' : '直连'}',
+    );
+  }
+
+  /// 是否通过镜像站访问 GitHub
+  bool get useMirror => networkChannel == NetworkChannel.mirror;
 
   /// 获取格式化的缓冲区大小显示文本
   String get bufferSizeText {

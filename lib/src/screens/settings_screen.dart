@@ -29,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _copyUnencryptedAudio;
   late bool _windowsMusicTagEnabled;
   late bool _autoCheckUpdates;
+  late bool _useMirror;
   String? _windowsMusicTagExecutablePath;
   bool _checkingUpdate = false;
 
@@ -41,6 +42,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _copyUnencryptedAudio = SettingsService.instance.copyUnencryptedAudio;
     _windowsMusicTagEnabled = SettingsService.instance.windowsMusicTagEnabled;
     _autoCheckUpdates = SettingsService.instance.autoCheckUpdates;
+    _useMirror = SettingsService.instance.useMirror;
     _windowsMusicTagExecutablePath =
         SettingsService.instance.windowsMusicTagExecutablePath;
   }
@@ -259,14 +261,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchListTile(
             secondary: const Icon(Icons.system_update_alt),
             title: const Text('自动检查更新'),
-            subtitle: const Text('启动时检查 GitHub Release（每天最多一次）'),
+            subtitle: const Text('启动时检查 Release（每天最多一次）'),
             value: _autoCheckUpdates,
             onChanged: _updateAutoCheckUpdates,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.swap_horiz_rounded),
+            title: const Text('使用镜像站'),
+            subtitle: const Text('检查更新与下载页经镜像访问，失败时回落官方'),
+            value: _useMirror,
+            onChanged: _updateUseMirror,
           ),
           ListTile(
             leading: const Icon(Icons.cloud_download_outlined),
             title: const Text('检查更新'),
-            subtitle: const Text('从 GitHub 获取最新版本'),
+            subtitle: Text(
+              _useMirror ? '从镜像站获取最新版本' : '从 GitHub 获取最新版本',
+            ),
             trailing: _checkingUpdate
                 ? const SizedBox(
                     width: 24,
@@ -321,6 +332,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _autoCheckUpdates = enabled;
     });
     SettingsService.instance.setAutoCheckUpdates(enabled);
+  }
+
+  void _updateUseMirror(bool enabled) {
+    setState(() {
+      _useMirror = enabled;
+    });
+    SettingsService.instance.setNetworkChannel(
+      enabled ? NetworkChannel.mirror : NetworkChannel.direct,
+    );
   }
 
   Future<void> _checkForUpdates() async {

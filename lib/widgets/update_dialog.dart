@@ -101,7 +101,7 @@ class _UpdateDialog extends StatelessWidget {
             final navigator = Navigator.of(context);
             final messenger = ScaffoldMessenger.of(context);
             navigator.pop();
-            final uri = Uri.parse(release.htmlUrl);
+            final uri = Uri.parse(UpdateService.resolveUrl(release.htmlUrl));
             try {
               if (await canLaunchUrl(uri)) {
                 await launchUrl(uri, mode: LaunchMode.externalApplication);
